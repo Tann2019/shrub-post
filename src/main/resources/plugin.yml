@@ -1,0 +1,27 @@
+name: ShrubPost
+version: '${version}'
+main: shrub.post.ShrubPost
+api-version: '26.3'
+description: "Letters, parcels and a bounty board that work while players are offline."
+website: https://github.com/Tann2019/shrub-post
+authors: [Tan2019]
+softdepend: [Statusbot]
+commands:
+  mail:
+    description: Open your mailbox, or send a letter or a parcel
+    usage: /mail | /mail send <player> <message> | /mail parcel <player> [note]
+    aliases: [post]
+    permission: shrubpost.mail
+  bounty:
+    description: Open the bounty board, or post a bounty
+    usage: /bounty | /bounty post <amount> [item]
+    aliases: [bounties]
+    permission: shrubpost.bounty
+permissions:
+  shrubpost.mail:
+    default: true
+  shrubpost.bounty:
+    default: true
+  shrubpost.admin:
+    description: Cancel anyone's bounty, reload, run the self-test
+    default: op

@@ -1,0 +1,35 @@
+# ShrubPost - offline mail, parcels and a bounty board. Apply changes with /bounty reload.
+
+mail:
+  # Longest letter, in characters.
+  max-letter-length: 240
+  # How many unread letters one player can leave in someone else's mailbox.
+  max-unread-per-sender: 20
+  # How many uncollected parcels one player can leave in someone else's mailbox.
+  max-parcels-per-sender: 10
+  # Seconds between two letters or parcels from the same player.
+  send-cooldown-seconds: 3
+  # Read letters are deleted after this many days. Parcels are never deleted.
+  delete-read-after-days: 60
+
+bounty:
+  # Open bounties one player can have at once.
+  max-open-per-player: 5
+  # Most items one bounty can ask for (3456 = a full double chest of a stackable item).
+  max-amount: 3456
+  # Days before an unfinished bounty closes and its unpaid reward goes back to the poster.
+  expire-after-days: 14
+  # Refuse bounties with no reward.
+  require-reward: true
+  # Announce new and finished bounties in chat.
+  announce: true
+
+discord:
+  # Post new and finished bounties to Discord.
+  bounties: true
+
+# Where to post. Paste a Discord webhook URL here (channel settings > Integrations > Webhooks).
+# Keep it secret: anyone who has it can post in that channel.
+# Left blank, messages go through the Discord Statusbot plugin instead, if you run it, to every
+# channel it's registered in.
+discord-webhook: ""

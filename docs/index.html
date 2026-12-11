@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ShrubPost: Mail &amp; Bounties</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%232F6FA8' d='M1 1h6v6H1z'/%3E%3Cpath fill='%23fff' fill-opacity='.45' d='M1 1h6v1H1zM3 3h2v2H3z'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Interactive guide to ShrubPost, a Minecraft Paper plugin for offline mail, parcels and a bounty board, with a parcel packer and a bounty payout simulator.">
+<meta name="description" content="Letters, parcels and a bounty board that work while players are offline.">
+<meta property="og:title" content="ShrubPost: Mail &amp; Bounties">
+<meta property="og:description" content="Letters, parcels and a bounty board that work while players are offline.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tann2019.github.io/shrub-post/">
+<meta property="og:image" content="https://tann2019.github.io/shrub-post/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Commissioner:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+/* ==== guide base: the same block in every plugin page ==== */
+:root {
+  --paper: #E7ECE3;      /* pale stone-green, not cream */
+  --panel: #F3F6F0;
+  --ink: #1E2A20;        /* moss-black */
+  --muted: #586A5C;
+  --line: #C7D1C4;
+  --good: #2F7D3A;
+  --bad: #B8382F;
+  --accent: #A8682A;     /* each page sets its own after this block */
+  --display: "Marcellus", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --body: "Commissioner", "Segoe UI", system-ui, sans-serif;
+  --pixel: "Silkscreen", "Courier New", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #131A15; --panel: #1A231C; --ink: #E2EADE; --muted: #9AAB9D; --line: #2C392F;
+    --good: #7FD08A; --bad: #F07A70; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #131A15; --panel: #1A231C; --ink: #E2EADE; --muted: #9AAB9D; --line: #2C392F;
+  --good: #7FD08A; --bad: #F07A70; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--body); }
+img, svg { max-width: 100%; }
+[hidden] { display: none !important; }
+.wrap { max-width: 60rem; margin: 0 auto; padding-inline: 16px; padding-block: 1.4rem 4rem; display: grid; gap: 3.5rem; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2.6rem, 7vw, 4.4rem); letter-spacing: .01em; }
+h2 { font-size: clamp(1.6rem, 3.6vw, 2.2rem); }
+h3 { font-size: 1.2rem; }
+p { margin: 0; max-width: 62ch; }
+a { color: inherit; text-decoration-color: color-mix(in srgb, var(--accent) 70%, transparent); text-underline-offset: .18em; }
+a:hover { text-decoration-color: var(--accent); }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 48ch; }
+.crumbs { font-size: .9rem; color: var(--muted); margin-bottom: -2rem; }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--ink); text-decoration: underline; }
+header { display: grid; gap: .8rem; }
+.rule { height: 6px; width: 7.5rem; border-radius: 1px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 18px, transparent 18px 24px); }
+section { display: grid; gap: 1.2rem; }
+kbd { font: .78rem/1 var(--pixel); background: var(--panel); border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; padding: .18rem .4rem; color: var(--ink); white-space: nowrap; }
+.btn { font: 500 .95rem var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 999px; padding: .45rem .95rem; cursor: pointer; display: inline-flex; gap: .5rem; align-items: center; }
+.btn[aria-pressed="true"], .btn.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.btn:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0; padding: 0; }
+.chips li { font-size: .9rem; padding: .2rem .6rem; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); }
+.chips.yes li { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.chips.no li { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+.blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; }
+.blocks h3 { margin-bottom: .5rem; }
+.ref { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 2rem 2.5rem; }
+.ref dl { margin: 0; display: grid; gap: .75rem; align-content: start; }
+.ref dt { font-weight: 600; }
+.ref dd { margin: .1rem 0 0; color: var(--muted); }
+.numbers { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .55rem 1rem; margin: 0; align-content: start; }
+.numbers dt { font: 1.25rem/1.2 var(--display); color: var(--accent); font-variant-numeric: tabular-nums; }
+.numbers dd { margin: 0; color: var(--muted); align-self: center; }
+.note { font-size: .9rem; color: var(--muted); }
+/* Minecraft-looking bits: a chest menu, chat lines, the action bar */
+.mc { font-family: var(--pixel); }
+.mcmenu { background: #C6C6C6; color: #3F3F3F; padding: clamp(6px, 1.4vw, 12px); border: 2px solid; border-color: #fff #555 #555 #fff;
+  box-shadow: 0 0 0 2px #000; font: clamp(.6rem, 1.6vw, .8rem)/1.3 var(--pixel); width: max-content; max-width: 100%; }
+.mcmenu .t { margin-bottom: .55em; }
+.mcmenu .row { display: flex; gap: 2px; }
+.mcmenu .slot { width: clamp(28px, 7vw, 40px); aspect-ratio: 1; background: #8B8B8B; border: 2px solid; border-color: #373737 #fff #fff #373737;
+  display: grid; place-items: center; position: relative; padding: 0; font: inherit; color: #fff; }
+button.slot { cursor: pointer; }
+.mcmenu .slot:hover, .mcmenu .slot.hover { background: #b5b5b5; }
+.mcmenu .slot svg { width: 76%; height: 76%; image-rendering: pixelated; }
+.mcmenu .slot .n { position: absolute; right: 2px; bottom: 0; font: .62rem/1 var(--pixel); color: #fff; text-shadow: 1px 1px 0 #3f3f3f; }
+.mctip { background: #100010; color: #fff; border: 2px solid #2b0b5e; padding: .4em .55em; font: clamp(.6rem, 1.6vw, .8rem)/1.35 var(--pixel); width: max-content; max-width: 100%; }
+.chat { background: rgba(0, 0, 0, .55); color: #fff; font: clamp(.62rem, 1.7vw, .82rem)/1.5 var(--pixel); padding: .5em .7em; border-radius: 2px;
+  display: grid; gap: .1em; text-shadow: 1px 1px 0 #3f3f3f; overflow-wrap: anywhere; }
+.chat .g { color: #aaa; } .chat .y { color: #ffff55; } .chat .gr { color: #55ff55; } .chat .r { color: #ff5555; } .chat .a { color: #FFC94A; }
+.actionbar { font: clamp(.66rem, 1.8vw, .95rem)/1 var(--pixel); color: #FFC94A; text-shadow: 2px 2px 0 #3a2a00; white-space: nowrap; }
+footer { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 1.2rem; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; justify-content: space-between; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+/* ==== end guide base ==== */
+
+/* ==== shared by the plugin pages: download row, install steps, the other plugins ==== */
+.by { font-size: .95rem; color: var(--muted); margin-bottom: -2rem; }
+.by b { color: var(--ink); font-weight: 600; }
+.get { display: flex; flex-wrap: wrap; gap: .6rem .8rem; align-items: center; margin-top: .4rem; }
+.get a { text-decoration: none; }
+.get .main { background: var(--accent); border-color: var(--accent); color: var(--paper); font-weight: 600; }
+.get span { color: var(--muted); font-size: .9rem; }
+.install ol { margin: 0; padding-left: 1.3rem; display: grid; gap: .5rem; max-width: 64ch; }
+.install li::marker { color: var(--accent); font-weight: 600; }
+.install code { font: .9em ui-monospace, Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: .05rem .3rem; overflow-wrap: anywhere; }
+.more ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0 2rem; }
+.more a { display: block; padding: .65rem 0; text-decoration: none; border-top: 1px solid var(--line); height: 100%; }
+.more a b { font-weight: 600; }
+.more a:hover b { text-decoration: underline; text-decoration-color: var(--accent); }
+.more a span { display: block; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+
+/* ---------- this page: mail blue, and bounty gold for the second half ---------- */
+:root { --accent: #2F6FA8; --accent-2: #A8741A; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --accent: #7FB3E0; --accent-2: #E0B04A; }
+}
+:root[data-theme="dark"] { --accent: #7FB3E0; --accent-2: #E0B04A; }
+.bounty { --accent: var(--accent-2); }
+
+h2 + p, h3 + p { margin-top: -.3rem; }
+code { font: .85em/1 var(--pixel); }
+
+/* ---------- pack a parcel ---------- */
+.packer { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.menus { display: grid; gap: .9rem; justify-items: start; min-width: 0; }
+.mcmenu .rows { display: grid; gap: 2px; }
+.mcmenu .gap { height: clamp(6px, 1.4vw, 10px); }
+.mcmenu .slot.pane { background: #8B8B8B; }
+.mcmenu .slot.pane svg { opacity: .55; }
+.mcmenu .slot:disabled { cursor: default; }
+.mcmenu .slot.empty:hover { background: #8B8B8B; }
+.menus .mctip { min-height: 2.9em; }
+.mctip .n { color: #FFC94A; }
+.mctip .g { color: #aaa; }
+.packer .side { display: grid; gap: 1rem; min-width: 0; }
+.packer .tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+.bar { min-height: 1.4em; }
+.actionbar.red { color: #FF6B60; text-shadow: 2px 2px 0 #3a0a06; }
+.actionbar.white { color: #fff; text-shadow: 2px 2px 0 #333; }
+.screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; }
+.screen { display: grid; gap: .35rem; min-width: 0; }
+.screen > span { font-size: .85rem; color: var(--muted); }
+.screen .chat { min-height: 5.6em; align-content: end; }
+.chat .m { color: #7FB3E0; } .chat .b { color: #E0B04A; } .chat .w { color: #fff; }
+.chat .hint { color: #cfcfcf; }
+
+/* ---------- letters / mailbox ---------- */
+.bounty .blocks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 2rem 2.5rem; }
+.cols > div { display: grid; gap: .7rem; align-content: start; }
+.cols ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; color: var(--muted); }
+.cols ul b { color: var(--ink); font-weight: 600; }
+
+/* ---------- bounties ---------- */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6rem; counter-reset: step; }
+.steps > li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: .2rem 1rem; counter-increment: step; }
+.steps > li::before { content: counter(step); grid-row: span 3; font: 1.7rem/1 var(--display); color: var(--accent); }
+.steps h3 { align-self: end; }
+.steps p { color: var(--muted); }
+.steps .chat { margin-top: .4rem; max-width: 40rem; }
+
+/* ---------- who gets what ---------- */
+.presets { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sim { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.sim fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1rem 1rem; margin: 0 0 1rem; display: grid; gap: .65rem; background: var(--panel); }
+.sim legend { font-family: var(--display); font-size: 1.1rem; padding: 0 .3rem; }
+.sim label { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .95rem; }
+.sim input[type="number"], .sim select { font: 500 .95rem var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+  border-radius: 4px; padding: .3rem .45rem; width: 5.2rem; }
+.sim select { width: auto; }
+.sim .what { white-space: nowrap; }
+.sim input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
+.sim .act { display: flex; flex-wrap: wrap; gap: .5rem; }
+.btn:disabled { opacity: .45; cursor: default; }
+.ico { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.16em; image-rendering: pixelated; }
+.ico svg { width: 100%; height: 100%; display: block; }
+.out { display: grid; gap: 1rem; min-width: 0; }
+.meter { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; }
+.meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
+.state { font-weight: 600; font-variant-numeric: tabular-nums; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.log li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: .1rem .6rem; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.log li::before { content: attr(data-mark); font: 600 .9rem/1.6 var(--body); color: var(--accent); text-align: center; }
+.log li.end { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.log li.end.cancel { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.log li.end.cancel::before { color: var(--bad); }
+.log .sub { color: var(--muted); font-size: .92rem; }
+.log .empty { color: var(--muted); }
+.totals { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.totals th, .totals td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.totals th { font-weight: 600; color: var(--muted); font-size: .85rem; }
+.totals td:first-child { white-space: nowrap; }
+.balance { font-size: .92rem; color: var(--muted); display: grid; gap: .2rem; }
+.balance .ok { color: var(--good); font-weight: 600; }
+.balance .no { color: var(--bad); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .packer, .sim { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="by"><b>ShrubPost</b>, a plugin for Paper servers</p>
+  <header>
+    <div class="rule" aria-hidden="true"></div>
+    <h1>Mail &amp; Bounties</h1>
+    <p class="lede">Send letters and items to friends, even when they're offline. Need something fetched? Post it on the bounty board, and the board pays whoever brings it.</p>
+    <div class="get"><a class="btn main" href="https://github.com/Tann2019/shrub-post/releases/latest">Download</a><a class="btn" href="https://github.com/Tann2019/shrub-post">Code on GitHub</a><span>Version 1.1.0 for Paper 26.3, Java 25. Free, MIT licensed.</span></div>
+  </header>
+
+  <!-- ===================================================== mail -->
+  <section aria-labelledby="packTitle">
+    <h2 id="packTitle">Pack a parcel</h2>
+    <p><kbd>/mail parcel Steve</kbd> opens this. Click things in your inventory to pack them, then send. Steve gets it the next time they look in their mailbox, online or not. Try it:</p>
+    <div class="packer">
+      <div class="menus">
+        <div class="mcmenu" id="parcelMenu">
+          <div class="t">Parcel for Steve</div>
+          <div class="rows" id="parcelRows"></div>
+        </div>
+        <div class="mcmenu">
+          <div class="t">Inventory</div>
+          <div class="rows" id="invRows"></div>
+        </div>
+        <div class="mctip" id="tip" aria-live="polite"></div>
+        <div class="bar"><span class="actionbar" id="bar" aria-live="polite"></span></div>
+      </div>
+      <div class="side">
+        <div class="tools">
+          <button class="btn" id="oneBtn" type="button" aria-pressed="false">Pack one at a time</button>
+          <button class="btn" id="refillBtn" type="button">Refill the inventory</button>
+        </div>
+        <p class="note">Click packs a whole stack, right-click packs one (or turn on <b>one at a time</b>). Click a packed item to take it back. The bottom row is <b>Send</b> (green) and <b>Cancel</b>.</p>
+        <div class="screens">
+          <div class="screen"><span>Alex sees</span><div class="chat" id="chatAlex" aria-live="polite"><div class="g hint">Pack something and press Send.</div></div></div>
+          <div class="screen"><span>Steve sees</span><div class="chat" id="chatSteve" aria-live="polite"><div class="g hint">Nothing yet.</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="mailTitle">
+    <h2 id="mailTitle">Letters and your mailbox</h2>
+    <div class="cols">
+      <div>
+        <h3>Letters</h3>
+        <p><kbd>/mail send Steve see you at spawn</kbd> sends a letter. If Steve is online they see it right away; if not, they're told when he logs in.</p>
+        <div class="chat" aria-label="What Steve sees">
+          <div><span class="m">✉ </span><span class="w">Letter from Alex: </span><span class="g">see you at spawn </span><span class="m">[Read]</span></div>
+          <div><span class="m">✉ </span><span class="w">You have 2 unread letters and 1 parcel waiting. </span><span class="m">[Open mailbox]</span></div>
+        </div>
+        <p><kbd>/mail read</kbd> prints your unread letters in chat, oldest first, each with a <b>[Reply]</b> button.</p>
+      </div>
+      <div>
+        <h3>The mailbox</h3>
+        <p><kbd>/mail</kbd> opens it.</p>
+        <ul>
+          <li><b>Parcels and unread letters</b> come first, newest first.</li>
+          <li><b>Click a letter</b> to read it in chat. <b>Shift-click</b> deletes it.</li>
+          <li><b>Click a parcel</b> to collect it. If your inventory fills up, the rest stays in the parcel for later.</li>
+          <li><b>Collect all parcels</b> and <b>Delete read letters</b> are buttons on the bottom row.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Nothing gets lost</h3>
+        <ul>
+          <li>Close the parcel menu, log out, or have the server stop while you're packing: everything goes back to you.</li>
+          <li>Parcels are never deleted. Read letters are cleared out after a while.</li>
+          <li>If someone pays you and your inventory is full, the rest goes to your mailbox.</li>
+          <li>You can't mail yourself, or anyone who has never played on the server.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== bounties -->
+  <section class="bounty" id="bounties" aria-labelledby="bountyTitle">
+    <div class="rule" aria-hidden="true"></div>
+    <h2 id="bountyTitle">The bounty board</h2>
+    <p>Ask for anything and offer a reward for it. The board holds the reward, so people get paid as they deliver, even while you're offline.</p>
+    <ol class="steps">
+      <li>
+        <h3>Post it</h3>
+        <p><kbd>/bounty post 64 copper_ingot</kbd>, or hold the item and type <kbd>/bounty post 3s</kbd> for three stacks of it. A menu opens: click items in your inventory to put them in as the reward (right-click puts in one), then <b>Post bounty</b>.</p>
+        <div class="chat" aria-label="What everyone else sees">
+          <div><span class="b">✪ </span><span class="w">Sam posted a bounty: 64 × Copper Ingot for </span><span class="b">5 × Diamond </span><span class="b">[Open board]</span></div>
+        </div>
+      </li>
+      <li>
+        <h3>Deliver</h3>
+        <p><kbd>/bounty</kbd> opens the board. Click a bounty, then <b>Deliver</b> for everything you have (up to what's still needed) or <b>Deliver one stack</b>. You're paid on the spot. You can't deliver to your own bounty.</p>
+        <div class="chat" aria-label="What the person delivering sees">
+          <div><span class="b">✪ </span><span class="gr">Delivered 32. </span><span class="w">You got </span><span class="b">2 × Diamond</span></div>
+        </div>
+      </li>
+      <li>
+        <h3>Collect</h3>
+        <p>Everything delivered for one bounty collects in a single parcel in the poster's mailbox. When the last item comes in, everyone hears about it.</p>
+        <div class="chat" aria-label="What everyone sees when it's done">
+          <div><span class="b">✪ </span><span class="w">Sam's bounty for 64 × Copper Ingot is done. Delivered by Alex, Steve.</span></div>
+        </div>
+      </li>
+    </ol>
+    <p>Changed your mind? Click your own bounty on the board and <b>Cancel this bounty</b> (click twice), or type <kbd>/bounty cancel 3</kbd>. A bounty also closes on its own after two weeks. Either way, people who delivered keep their share and the rest of the reward comes back to your mailbox.</p>
+  </section>
+
+  <section class="bounty" aria-label="What counts as the item asked for">
+   <div class="blocks">
+    <div>
+      <h3>Counts</h3>
+      <ul class="chips yes">
+        <li>Renamed items</li><li>Items with lore</li><li>Anywhere in your inventory or hotbar</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Doesn't count</h3>
+      <ul class="chips no">
+        <li>Damaged tools or armour</li><li>Shulker boxes with things in</li><li>Bundles with things in</li><li>Loaded crossbows</li>
+        <li>Different enchantments</li><li>A different potion</li><li>Items inside a shulker box</li><li>Your off-hand or armour slots</li>
+      </ul>
+    </div>
+   </div>
+    <p class="note">Post from an item you're holding and the bounty asks for a clean one: no name, undamaged and empty, with the same enchantments or potion.</p>
+  </section>
+
+  <section class="bounty" aria-labelledby="simTitle">
+    <h2 id="simTitle">Who gets what</h2>
+    <p>Each delivery pays your share of every reward straight away, rounded down. What can't be split evenly is handed out when the bounty finishes, to whoever has the biggest unpaid share, so a single sword goes to whoever brought the most, not whoever brought the last one. If the bounty is cancelled or runs out, people still get their share of what they delivered, rounded to the nearest item, and the poster gets the rest.</p>
+    <div class="presets" role="group" aria-label="Examples">
+      <button class="btn" type="button" data-preset="halves">Two halves</button>
+      <button class="btn" type="button" data-preset="snipe">Last-item snipe</button>
+      <button class="btn" type="button" data-preset="c33">Cancelled at 33 of 64</button>
+      <button class="btn" type="button" data-preset="c31">Cancelled at 31 of 64</button>
+    </div>
+    <div class="sim">
+      <div>
+        <fieldset>
+          <legend>Sam's bounty</legend>
+          <label>Wants <input type="number" id="wanted" min="1" max="3456" value="64" aria-label="How many copper ingots"> <span class="what"><span class="ico" data-icon="copper"></span> Copper Ingot</span></label>
+          <label>Pays <input type="number" id="diamonds" min="0" max="2304" value="5" aria-label="How many diamonds"> <span class="what"><span class="ico" data-icon="diamond"></span> Diamond</span></label>
+          <label><input type="checkbox" id="sword"> <span class="what">and <span class="ico" data-icon="sword"></span> 1 Enchanted Sword</span></label>
+          <p class="note">Changing the bounty starts it over.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Deliver</legend>
+          <label><select id="who" aria-label="Who delivers"><option>Alex</option><option>Steve</option><option>Kai</option></select> brings <input type="number" id="howMany" min="1" max="3456" value="32" aria-label="How many they deliver"></label>
+          <div class="act">
+            <button class="btn" type="button" id="deliverBtn">Deliver</button>
+            <button class="btn" type="button" id="cancelBtn">Cancel the bounty</button>
+            <button class="btn" type="button" id="resetBtn">Start over</button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="out">
+        <div class="meter" aria-hidden="true"><span id="fill"></span></div>
+        <div class="state" id="state" aria-live="polite"></div>
+        <ol class="log" id="log" aria-live="polite"></ol>
+        <table class="totals">
+          <thead><tr><th scope="col">Who</th><th scope="col">Delivered</th><th scope="col">Gets</th></tr></thead>
+          <tbody id="totals"></tbody>
+        </table>
+        <div class="balance" id="balance"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== reference -->
+  <section aria-labelledby="refTitle">
+    <h2 id="refTitle">Quick reference</h2>
+    <div class="ref">
+      <dl>
+        <div><dt><kbd>/mail</kbd></dt><dd>Open your mailbox. <kbd>/post</kbd> works too.</dd></div>
+        <div><dt><kbd>/mail send &lt;player&gt; &lt;message&gt;</kbd></dt><dd>Send a letter.</dd></div>
+        <div><dt><kbd>/mail parcel &lt;player&gt; [note]</kbd></dt><dd>Pack and send items, with an optional note.</dd></div>
+        <div><dt><kbd>/mail read</kbd></dt><dd>Show unread letters in chat.</dd></div>
+      </dl>
+      <dl class="numbers">
+        <dt>240</dt><dd>characters in a letter or note</dd>
+        <dt>20</dt><dd>unread letters one person can leave you</dd>
+        <dt>10</dt><dd>uncollected parcels one person can leave you</dd>
+        <dt>3 s</dt><dd>between two letters or parcels</dd>
+        <dt>60 d</dt><dd>before read letters are deleted; parcels never are</dd>
+      </dl>
+    </div>
+    <div class="ref bounty">
+      <dl>
+        <div><dt><kbd>/bounty</kbd></dt><dd>Open the board. <kbd>/bounties</kbd> works too.</dd></div>
+        <div><dt><kbd>/bounty post &lt;amount&gt; [item]</kbd></dt><dd>Ask for something. Amounts like <code>64</code>, or <code>3s</code> for three stacks. No item means the one in your hand.</dd></div>
+        <div><dt><kbd>/bounty list</kbd></dt><dd>Open bounties in chat.</dd></div>
+        <div><dt><kbd>/bounty cancel &lt;#&gt;</kbd></dt><dd>Take your bounty down.</dd></div>
+      </dl>
+      <dl class="numbers">
+        <dt>5</dt><dd>open bounties each</dd>
+        <dt>3456</dt><dd>most items one bounty can ask for (a double chest)</dd>
+        <dt>14 d</dt><dd>before an unfinished bounty closes</dd>
+        <dt>1+</dt><dd>reward items: a bounty needs a reward</dd>
+      </dl>
+    </div>
+    <p>New and finished bounties are announced in chat, and on Discord too if the server has a webhook set up. These numbers are the defaults; a server can change them.</p>
+  </section>
+
+  <section class="install" aria-labelledby="installTitle">
+    <h2 id="installTitle">Put it on your server</h2>
+    <ol>
+      <li>Download the jar from the <a href="https://github.com/Tann2019/shrub-post/releases/latest">latest release</a> and put it in your server's <code>plugins/</code> folder.</li>
+      <li>Restart the server.</li>
+      <li>For Discord posts about new and finished bounties, paste a webhook URL into <code>discord-webhook</code> in <code>plugins/ShrubPost/config.yml</code>, then type <kbd>/bounty reload</kbd>.</li>
+    </ol>
+  </section>
+
+  <section class="more" aria-labelledby="moreTitle">
+    <h2 id="moreTitle">More plugins</h2>
+    <ul>
+      <li><a href="https://tann2019.github.io/shrub-goals/"><b>Weekly goals</b><span>One shared target a week. Everyone who helps gets the reward.</span></a></li>
+      <li><a href="https://tann2019.github.io/shrub-landmarks/"><b>Landmarks</b><span>Name places, pin them on the web map and follow an arrow back.</span></a></li>
+      <li><a href="https://tann2019.github.io/shrub-deaths/"><b>Death notices</b><span>Every player death posted to Discord, worded as the game says it.</span></a></li>
+      <li><a href="https://tann2019.github.io/shrub-afk/"><b>AFK and stats</b><span>Idle players fade to grey, and anyone can look up stats.</span></a></li>
+      <li><a href="https://tann2019.github.io/shrub-sort/"><b>Sorted chests</b><span>Sneak and right-click a chest to sort it in creative order.</span></a></li>
+      <li><a href="https://tann2019.github.io/crystal-trainer/"><b>Crystal practice</b><span>Kits, duels, battles and dummies for a PvP practice server.</span></a></li>
+      <li><a href="https://tann2019.github.io/via-indignata/"><b>Fast travel by road</b><span>Fast travel between signs, but only along roads you built.</span></a></li>
+    </ul>
+  </section>
+
+  <footer><span>Not an official Minecraft product, and not connected to Mojang or Microsoft.</span><a href="https://github.com/Tann2019/shrub-post/issues">Report a problem</a></footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ------------------------------------------------------------ pixel icons (8x8)
+  const P = rects => '<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' +
+    rects.map(([x, y, w, h, c]) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>').join("") + "</svg>";
+  const ICON = {
+    diamond: P([[2, 1, 4, 1, "#A1FBE8"], [1, 2, 6, 1, "#4EE6D6"], [0, 3, 8, 1, "#2CC4B5"], [1, 4, 6, 1, "#22A396"], [2, 5, 4, 1, "#1A7F78"], [3, 6, 2, 1, "#145F5A"], [2, 2, 1, 1, "#E8FFFA"]]),
+    copper: P([[1, 3, 6, 1, "#E77C56"], [1, 4, 6, 2, "#C15A36"], [1, 6, 6, 1, "#8A3F25"], [2, 3, 2, 1, "#F6A47F"]]),
+    bread: P([[2, 2, 4, 1, "#D8A24A"], [1, 3, 6, 2, "#C08A38"], [1, 5, 6, 1, "#9A6524"], [2, 3, 1, 1, "#E9BF6B"], [4, 3, 1, 1, "#E9BF6B"]]),
+    pickaxe: P([[1, 1, 6, 1, "#4EE6D6"], [0, 2, 2, 1, "#2CC4B5"], [6, 2, 2, 1, "#2CC4B5"], [3, 2, 2, 1, "#2CC4B5"], [3, 3, 2, 1, "#7d5a30"], [3, 4, 2, 1, "#6B4A26"], [3, 5, 2, 1, "#7d5a30"], [3, 6, 2, 1, "#6B4A26"]]),
+    sword: P([[7, 0, 1, 1, "#F1ECFF"], [6, 1, 1, 1, "#D9D0FF"], [5, 2, 1, 1, "#C3B5FF"], [4, 3, 1, 1, "#A897F0"], [6, 0, 1, 1, "#B7A6FF"], [5, 1, 1, 1, "#A08CF5"], [4, 2, 1, 1, "#8C78E6"],
+      [2, 3, 1, 1, "#8a6a2a"], [3, 4, 1, 1, "#8a6a2a"], [4, 5, 1, 1, "#8a6a2a"], [2, 5, 1, 1, "#5a3b1c"], [1, 6, 1, 1, "#5a3b1c"], [0, 7, 1, 1, "#8a6a2a"]]),
+    paper: P([[1, 0, 6, 8, "#F2F0E6"], [2, 2, 4, 1, "#B9B5A6"], [2, 4, 4, 1, "#B9B5A6"], [2, 6, 3, 1, "#B9B5A6"]]),
+    lime: P([[0, 0, 8, 8, "#5EA918"], [0, 0, 8, 1, "#7CC530"], [0, 7, 8, 1, "#4A8A12"]]),
+    barrier: P([[2, 0, 4, 1, "#D22"], [1, 1, 1, 1, "#D22"], [6, 1, 1, 1, "#D22"], [0, 2, 1, 4, "#D22"], [7, 2, 1, 4, "#D22"], [1, 6, 1, 1, "#D22"], [6, 6, 1, 1, "#D22"], [2, 7, 4, 1, "#D22"],
+      [5, 2, 1, 1, "#D22"], [4, 3, 1, 1, "#D22"], [3, 4, 1, 1, "#D22"], [2, 5, 1, 1, "#D22"]]),
+    pane: P([[0, 0, 8, 8, "#a4a4a4"], [1, 1, 6, 6, "#b9b9b9"], [2, 2, 1, 1, "#e0e0e0"]]),
+  };
+  document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = ICON[el.dataset.icon]; });
+  const ico = id => '<span class="ico">' + ICON[id] + "</span>";
+
+  // ------------------------------------------------------------ pack a parcel
+  const ITEMS = {
+    diamond: { name: "Diamond", max: 64 },
+    copper: { name: "Copper Ingot", max: 64 },
+    bread: { name: "Bread", max: 64 },
+    pickaxe: { name: "Diamond Pickaxe", max: 1 },
+  };
+  const START = [["diamond", 20], ["copper", 10], ["bread", 6], ["pickaxe", 1]];
+  let inv, parcel, one = false;
+  function refill() {
+    inv = new Array(9).fill(null);
+    START.forEach(([id, n], i) => { inv[i] = { id, n }; });
+    if (!parcel) parcel = new Array(18).fill(null);
+  }
+  /** Like Inventory.addItem: top up matching stacks first, then empty slots. Returns what didn't fit. */
+  function addTo(slots, id, n) {
+    const max = ITEMS[id].max;
+    for (const s of slots) if (n > 0 && s && s.id === id && s.n < max) { const k = Math.min(max - s.n, n); s.n += k; n -= k; }
+    for (let i = 0; i < slots.length && n > 0; i++) if (!slots[i]) { const k = Math.min(max, n); slots[i] = { id, n: k }; n -= k; }
+    return n;
+  }
+  const lines = slots => {
+    const m = new Map();
+    for (const s of slots) if (s) m.set(s.id, (m.get(s.id) || 0) + s.n);
+    return [...m].map(([id, n]) => n + " × " + ITEMS[id].name).join(", ");
+  };
+
+  const parcelRows = $("parcelRows"), invRows = $("invRows"), tip = $("tip"), bar = $("bar");
+  const DEFAULT_TIP = '<span class="g">Point at a slot to see what it is.</span>';
+  function slotHTML(s, extra, label, kind) {
+    return '<button type="button" class="slot' + (s ? "" : " empty") + '" data-kind="' + kind + '" ' + extra + ' aria-label="' + esc(label) + '">' +
+      (s ? ICON[s.id] + (s.n > 1 ? '<span class="n">' + s.n + "</span>" : "") : "") + "</button>";
+  }
+  function renderPacker() {
+    let html = "";
+    for (let r = 0; r < 2; r++) {
+      html += '<div class="row">';
+      for (let c = 0; c < 9; c++) {
+        const i = r * 9 + c, s = parcel[i];
+        html += slotHTML(s, 'data-p="' + i + '"' + (s ? "" : " disabled"), s ? ITEMS[s.id].name + ", " + s.n + ", packed. Take it back" : "Empty parcel slot", "p");
+      }
+      html += "</div>";
+    }
+    html += '<div class="gap"></div><div class="row">';
+    for (let c = 0; c < 9; c++) {
+      if (c === 0) html += '<span class="slot" data-tipkey="info" tabindex="0" aria-label="Parcel for Steve: how it works">' + ICON.paper + "</span>";
+      else if (c === 4) html += '<button type="button" class="slot" id="sendBtn" data-tipkey="send" aria-label="Send parcel to Steve">' + ICON.lime + "</button>";
+      else if (c === 8) html += '<button type="button" class="slot" id="cancelParcel" data-tipkey="cancel" aria-label="Cancel: everything goes back">' + ICON.barrier + "</button>";
+      else html += '<span class="slot pane" aria-hidden="true">' + ICON.pane + "</span>";
+    }
+    parcelRows.innerHTML = html + "</div>";
+    let inner = '<div class="row">';
+    inv.forEach((s, i) => { inner += slotHTML(s, 'data-i="' + i + '"' + (s ? "" : " disabled"), s ? ITEMS[s.id].name + ", " + s.n + ". Pack " + (one ? "one" : "the stack") : "Empty inventory slot", "i"); });
+    invRows.innerHTML = inner + "</div>";
+  }
+  const TIPS = {
+    info: '<span class="n">Parcel for Steve</span><br><span class="g">Click items in your inventory to pack them<br>(right-click packs just one).<br>Click a packed item to take it back.</span>',
+    send: '<span style="color:#55ff55">Send parcel to Steve</span><br><span class="g">It waits in their mailbox until they collect it.</span>',
+    cancel: '<span style="color:#ff5555">Cancel</span><br><span class="g">Everything goes back to your inventory.</span>',
+  };
+  function showTip(el) {
+    if (!el) { tip.innerHTML = DEFAULT_TIP; return; }
+    if (el.dataset.tipkey) { tip.innerHTML = TIPS[el.dataset.tipkey]; return; }
+    const s = el.dataset.p != null ? parcel[+el.dataset.p] : el.dataset.i != null ? inv[+el.dataset.i] : null;
+    if (!s) { tip.innerHTML = DEFAULT_TIP; return; }
+    tip.innerHTML = '<span class="n">' + esc(ITEMS[s.id].name) + "</span>" + (s.n > 1 ? " × " + s.n : "") + '<br><span class="g">' +
+      (el.dataset.p != null ? "Click to take it back" : one ? "Click to pack one" : "Click: pack the stack · Right-click: pack one") + "</span>";
+  }
+  function say(text, cls) { bar.textContent = text; bar.className = "actionbar" + (cls ? " " + cls : ""); }
+  const chats = { Alex: $("chatAlex"), Steve: $("chatSteve") };
+  function chat(who, html) {
+    const box = chats[who];
+    const hint = box.querySelector(".hint");
+    if (hint) hint.remove();
+    const line = document.createElement("div");
+    line.innerHTML = html;
+    box.appendChild(line);
+    while (box.children.length > 5) box.removeChild(box.firstChild);
+  }
+
+  function pack(i, justOne) {
+    const s = inv[i];
+    if (!s) return;
+    const k = justOne ? 1 : s.n;
+    const left = addTo(parcel, s.id, k);
+    const moved = k - left;
+    if (moved === 0) { say("That's full - take something out first.", "red"); return; }
+    s.n -= moved;
+    if (s.n === 0) inv[i] = null;
+    say("");
+    renderPacker();
+  }
+  function takeBack(j) {
+    const s = parcel[j];
+    if (!s) return;
+    const left = addTo(inv, s.id, s.n);
+    parcel[j] = left ? { id: s.id, n: left } : null;
+    say(left ? "Your inventory is full." : "", left ? "red" : "");
+    renderPacker();
+  }
+  function send() {
+    if (!parcel.some(Boolean)) { say("Pack something first.", "red"); return; }
+    chat("Alex", '<span class="m">✉ </span><span class="gr">Parcel sent to Steve: </span><span class="w">' + esc(lines(parcel)) + "</span>");
+    chat("Steve", '<span class="m">✉ </span><span class="w">Parcel from Alex </span><span class="m">[Open mailbox]</span>');
+    parcel = new Array(18).fill(null);
+    say("");
+    renderPacker();
+  }
+  function cancelParcel() {
+    let had = false;
+    parcel.forEach(s => { if (s) { had = true; addTo(inv, s.id, s.n); } });
+    parcel = new Array(18).fill(null);
+    say(had ? "Cancelled: everything went back to your inventory." : "", "white");
+    renderPacker();
+  }
+  function onSlot(e, right) {
+    const el = e.target.closest(".slot");
+    if (!el) return;
+    const hadFocus = document.activeElement === el;
+    if (el.id === "sendBtn") send();
+    else if (el.id === "cancelParcel") cancelParcel();
+    else if (el.dataset.i != null) pack(+el.dataset.i, right || one);
+    else if (el.dataset.p != null) takeBack(+el.dataset.p);
+    else return;
+    if (!hadFocus) return;                      // the menu was redrawn: put focus back on the same slot
+    const sel = el.id ? "#" + el.id : el.dataset.i != null ? '[data-i="' + el.dataset.i + '"]' : '[data-p="' + el.dataset.p + '"]';
+    let again = document.querySelector(".packer " + sel);
+    if (!again || again.disabled) again = el.dataset.p != null ? document.querySelector(".packer [data-p]:not(:disabled)") || $("sendBtn")
+      : document.querySelector(".packer [data-i]:not(:disabled)") || $("sendBtn");
+    again.focus();
+    showTip(again);
+  }
+  for (const box of [parcelRows, invRows]) {
+    box.addEventListener("click", e => onSlot(e, false));
+    box.addEventListener("contextmenu", e => { if (e.target.closest(".slot[data-i]")) { e.preventDefault(); onSlot(e, true); } });
+    box.addEventListener("mouseover", e => showTip(e.target.closest(".slot")));
+    box.addEventListener("focusin", e => showTip(e.target.closest(".slot")));
+    box.addEventListener("mouseleave", () => showTip(null));
+  }
+  $("oneBtn").addEventListener("click", () => {
+    one = !one;
+    $("oneBtn").setAttribute("aria-pressed", String(one));
+    renderPacker();
+  });
+  $("refillBtn").addEventListener("click", () => { refill(); say(""); renderPacker(); });
+  refill();
+  renderPacker();
+  showTip(null);
+
+  // ------------------------------------------------------------ the payout rules (a straight port of the plugin's Ledger)
+  function of(s, who, n) { if (!s.contributors.has(who)) s.contributors.set(who, new Array(n).fill(0)); return s.contributors.get(who); }
+  function merge(s, o) {
+    for (const [who, a] of o.contributors) { const mine = of(s, who, a.length); a.forEach((x, i) => { mine[i] += x; }); }
+    if (o.refund) s.refund = o.refund;
+  }
+  /** Records n delivered by `who`, pays floor(reward × delivered ÷ wanted) so far, and settles if it's now complete. */
+  function deliver(b, who, n) {
+    n = Math.min(n, b.amount - b.delivered);
+    const s = { contributors: new Map(), refund: null, took: Math.max(0, n) };
+    if (n <= 0) return s;
+    let c = b.contributors.get(who);
+    if (!c) { c = { delivered: 0, paid: [] }; b.contributors.set(who, c); }
+    while (c.paid.length < b.rewards.length) c.paid.push(0);
+    c.delivered += n;
+    b.delivered += n;
+    const mine = of(s, who, b.rewards.length);
+    b.rewards.forEach((r, i) => {
+      const due = Math.min(r.left, Math.floor(r.total * c.delivered / b.amount) - c.paid[i]);
+      if (due <= 0) return;
+      mine[i] += due; c.paid[i] += due; r.left -= due;
+    });
+    if (b.delivered >= b.amount) { s.finish = settle(b, true); merge(s, s.finish); }
+    return s;
+  }
+  /** Hands out everything still held. Finished: all of it, biggest leftover share first. Cancelled: their share, rounded. */
+  function settle(b, complete) {
+    const n = b.rewards.length;
+    const s = { contributors: new Map(), refund: new Array(n).fill(0) };
+    for (const c of b.contributors.values()) while (c.paid.length < n) c.paid.push(0);
+    b.rewards.forEach((r, i) => {
+      let paid = 0;
+      for (const c of b.contributors.values()) paid += c.paid[i];
+      const pool = complete ? r.total : Math.floor((2 * r.total * b.delivered + b.amount) / (2 * b.amount));
+      const extra = Math.max(0, Math.min(pool - paid, r.left));
+      if (extra > 0) {
+        const order = [...b.contributors.entries()];
+        order.sort((x, y) => (r.total * y[1].delivered % b.amount) - (r.total * x[1].delivered % b.amount));   // stable: ties go to whoever delivered first
+        for (let k = 0; k < extra; k++) {
+          const [who, c] = order[k % order.length];
+          of(s, who, n)[i]++; c.paid[i]++; r.left--;
+        }
+      }
+      s.refund[i] = r.left;
+      r.left = 0;
+    });
+    return s;
+  }
+
+  // ------------------------------------------------------------ who gets what
+  const POSTER = "Sam";
+  const sim = { amount: 64, diamonds: 5, sword: false, deliveries: [], cancelled: false };
+  const wanted = $("wanted"), diamonds = $("diamonds"), sword = $("sword"), who = $("who"), howMany = $("howMany");
+  const int = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
+  const rewardsOf = () => {
+    const r = [];
+    if (sim.diamonds > 0) r.push({ id: "diamond", name: "Diamond", total: sim.diamonds, left: sim.diamonds });
+    if (sim.sword) r.push({ id: "sword", name: "Enchanted Sword", total: 1, left: 1 });
+    return r;
+  };
+  const pay = (counts, rewards) => {
+    const parts = [];
+    rewards.forEach((r, i) => { if (counts && counts[i] > 0) parts.push(counts[i] + " × " + ico(r.id) + " " + r.name); });
+    return parts.join(", ");
+  };
+
+  /** Replays the bounty from scratch, so every number on screen comes from the same maths the plugin runs. */
+  function run() {
+    const b = { amount: sim.amount, delivered: 0, rewards: rewardsOf(), contributors: new Map() };
+    const totals = new Map();               // who -> { delivered, got[] }
+    const add = (whoName, counts) => {
+      if (!totals.has(whoName)) totals.set(whoName, { delivered: 0, got: new Array(b.rewards.length).fill(0) });
+      if (counts) counts.forEach((x, i) => { totals.get(whoName).got[i] += x; });
+    };
+    const events = [];
+    let refund = null, end = null;
+    for (const d of sim.deliveries) {
+      if (b.delivered >= b.amount) break;
+      const s = deliver(b, d.who, d.n);
+      add(d.who);
+      totals.get(d.who).delivered += s.took;
+      const now = new Array(b.rewards.length).fill(0);
+      const mine = s.contributors.get(d.who) || [];
+      const fin = s.finish ? s.finish.contributors.get(d.who) || [] : [];
+      b.rewards.forEach((_, i) => { now[i] = (mine[i] || 0) - (fin[i] || 0); });
+      add(d.who, now);
+      events.push({ kind: "deliver", who: d.who, asked: d.n, took: s.took, now });
+      if (s.finish) {
+        for (const [w, a] of s.finish.contributors) add(w, a);
+        refund = s.finish.refund;
+        end = { kind: "finish", shares: s.finish.contributors };
+        events.push(end);
+      }
+    }
+    if (!end && sim.cancelled) {
+      const s = settle(b, false);
+      for (const [w, a] of s.contributors) add(w, a);
+      refund = s.refund;
+      end = { kind: "cancel", shares: s.contributors, at: b.delivered };
+      events.push(end);
+    }
+    return { b, events, totals, refund, end };
+  }
+
+  function render() {
+    const r = run(), b = r.b, rewards = b.rewards;
+    const noReward = rewards.length === 0;
+    $("fill").style.width = (b.delivered / b.amount * 100).toFixed(1) + "%";
+    $("state").textContent = noReward ? "A bounty needs a reward: add some diamonds or the sword."
+      : r.end && r.end.kind === "finish" ? "Finished: all " + b.amount + " delivered."
+      : r.end ? "Cancelled at " + b.delivered + " of " + b.amount + "."
+      : b.delivered + " of " + b.amount + " delivered" + (b.delivered ? ", " + (b.amount - b.delivered) + " still needed." : ".");
+    const open = !noReward && !r.end;
+    $("deliverBtn").disabled = !open;
+    $("cancelBtn").disabled = !open;
+
+    let log = "";
+    if (!r.events.length) log = '<li data-mark="·"><span class="empty">Nobody has delivered yet. Pick someone and press Deliver, or try an example above.</span></li>';
+    for (const e of r.events) {
+      if (e.kind === "deliver") {
+        const got = pay(e.now, rewards);
+        log += '<li data-mark="+"><div><b>' + e.who + "</b> delivers " + e.took + " " + ico("copper") +
+          (e.took < e.asked ? ' <span class="sub">(only ' + e.took + " were still needed)</span>" : "") +
+          '</div><div></div><div class="sub">' + (got ? "Gets " + got + " right away." : "Gets nothing yet: not enough for a whole item.") + "</div></li>";
+      } else {
+        const parts = [];
+        for (const [w, a] of e.shares) { const p = pay(a, rewards); if (p) parts.push("<b>" + w + "</b> +" + p); }
+        const back = pay(r.refund, rewards);
+        log += '<li class="end' + (e.kind === "cancel" ? " cancel" : "") + '" data-mark="' + (e.kind === "cancel" ? "×" : "✓") + '"><div>' +
+          (e.kind === "cancel" ? "Sam cancels at " + e.at + " of " + b.amount + "." : "That finishes it. The rest is shared out.") +
+          '</div><div></div><div class="sub">' + (parts.length ? parts.join("; ") + "." : e.kind === "cancel" ? "Nobody's share adds up to a whole item." : "Nothing left to share.") +
+          (e.kind === "cancel" ? " Back to Sam: " + (back || "nothing") + "." : "") + "</div></li>";
+      }
+    }
+    $("log").innerHTML = log;
+
+    let rows = "";
+    for (const [w, t] of r.totals) rows += "<tr><td>" + w + "</td><td>" + t.delivered + " " + ico("copper") + "</td><td>" + (pay(t.got, rewards) || '<span class="sub">nothing</span>') + "</td></tr>";
+    const back = r.refund ? pay(r.refund, rewards) : "";
+    rows += "<tr><td>" + POSTER + " (posted it)</td><td>gets the " + b.delivered + " " + ico("copper") + "</td><td>" +
+      (r.end ? (back ? back + " back" : "nothing back") : "the board still holds what's unpaid") + "</td></tr>";
+    $("totals").innerHTML = rows;
+
+    let bal = "";
+    rewards.forEach((rw, i) => {
+      let paid = 0;
+      for (const t of r.totals.values()) paid += t.got[i];
+      const back = r.refund ? r.refund[i] : 0, held = rw.total - paid - back;
+      const ok = paid + held + back === rw.total;
+      bal += "<div>" + rw.name + ": " + paid + " paid out" + (held ? " + " + held + " held by the board" : "") + (r.end ? " + " + back + " back to Sam" : "") +
+        " = " + rw.total + ' <span class="' + (ok ? "ok" : "no") + '">' + (ok ? "✓ nothing created or lost" : "✗") + "</span></div>";
+    });
+    $("balance").innerHTML = bal;
+  }
+
+  function readBounty() {
+    sim.amount = int(wanted.value, 1, 3456);
+    sim.diamonds = int(diamonds.value, 0, 2304);
+    sim.sword = sword.checked;
+    sim.deliveries = [];
+    sim.cancelled = false;
+    render();
+  }
+  wanted.addEventListener("change", () => { wanted.value = int(wanted.value, 1, 3456); readBounty(); });
+  diamonds.addEventListener("change", () => { diamonds.value = int(diamonds.value, 0, 2304); readBounty(); });
+  sword.addEventListener("change", readBounty);
+  $("deliverBtn").addEventListener("click", () => {
+    const n = int(howMany.value, 1, 3456);
+    howMany.value = n;
+    sim.deliveries.push({ who: who.value, n });
+    render();
+  });
+  $("cancelBtn").addEventListener("click", () => { sim.cancelled = true; render(); });
+  $("resetBtn").addEventListener("click", () => { sim.deliveries = []; sim.cancelled = false; render(); });
+
+  const PRESETS = {
+    halves: { amount: 64, diamonds: 5, sword: false, deliveries: [["Alex", 32], ["Steve", 32]], cancelled: false },
+    snipe: { amount: 64, diamonds: 0, sword: true, deliveries: [["Alex", 63], ["Steve", 1]], cancelled: false },
+    c33: { amount: 64, diamonds: 0, sword: true, deliveries: [["Alex", 33]], cancelled: true },
+    c31: { amount: 64, diamonds: 0, sword: true, deliveries: [["Alex", 31]], cancelled: true },
+  };
+  function preset(key) {
+    const p = PRESETS[key];
+    Object.assign(sim, { amount: p.amount, diamonds: p.diamonds, sword: p.sword, cancelled: p.cancelled, deliveries: p.deliveries.map(([w, n]) => ({ who: w, n })) });
+    wanted.value = p.amount; diamonds.value = p.diamonds; sword.checked = p.sword;
+    document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("on", b.dataset.preset === key));
+    render();
+  }
+  document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => preset(b.dataset.preset)));
+  render();
+})();
+</script>
+</body>
+</html>
